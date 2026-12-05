@@ -1,11 +1,11 @@
 # Development progress
 
-Stages 1–4 are approved. MVP progress is 1 of 9 verified. Release progress is 0 of 2 verified. Subphase 2.1 is approved and awaiting remote verification.
+Stages 1–4 are approved. MVP progress is 2 of 9 verified. Release progress is 0 of 2 verified. Subphase 2.2 is pending owner approval.
 
 | Unit | Status | Verification / remaining work |
 | --- | --- | --- |
 | 1.1 | Completed and verified | Node 24 clean install, type check and production build passed locally and in [GitHub CI](https://github.com/siddharth-singh34/univeristy-academic-planner/actions/runs/47516930489). Scaffold commit `d0b3df8ecace788f43fed467631b237c22f1bfc4` on `main` is attributed to `siddharth-singh34`. |
-| 2.1 | Implemented, awaiting verification | Source review, seven data checks, type check and local build passed. Remote CI pending. No deployment required. |
+| 2.1 | Completed and verified | Source review, seven data checks, type check and production build passed. [GitHub CI](https://github.com/siddharth-singh34/univeristy-academic-planner/actions/runs/47518295998) verified commit 92b61c4 on feat/hku-curriculum-sources. Deployment is not part of this subphase. Limited catalogue coverage and case-specific rules are recorded in [academic source notes](ACADEMIC_SOURCES.md). |
 | 2.2 | Not started | See the roadmap for dependencies and acceptance checks. |
 | 3.1 | Not started | See the roadmap for dependencies and acceptance checks. |
 | 3.2 | Not started | See the roadmap for dependencies and acceptance checks. |
