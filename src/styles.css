@@ -144,3 +144,5 @@
   @media (max-width: 1020px) { .week-grid { grid-template-columns: repeat(3,minmax(0,1fr)); } }
   @media (max-width: 640px) { .week-grid, .metric-grid { grid-template-columns: minmax(0,1fr); } }
 }
+
+@layer components { .account-banner, .narrow + .narrow { margin-bottom: 1.15rem; } .button:disabled { opacity: .55; cursor: not-allowed; } }

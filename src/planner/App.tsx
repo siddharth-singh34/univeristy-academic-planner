@@ -1,3 +1,5 @@
+import { accountProvider, accountsEnabled } from './supabase.ts'
+import { usePrivatePlanner } from './use-private-planner.ts'
 import { CalendarPage, OverviewPage } from './calendar-pages.tsx'
 import { CoursesPage, GradesPage, PlanPage } from './academic-pages.tsx'
 import { emptyPlanner, samplePlanner, starterTerms, termLabel } from './model.ts'
@@ -33,8 +35,10 @@ export function App() {
   const [sample, setSample] = useState(false)
   const [personalData, setPersonalData] = useState(emptyPlanner)
   const [sampleData, setSampleData] = useState(samplePlanner)
-  const data = sample ? sampleData : personalData
-  const setData = sample ? setSampleData : setPersonalData
+  const privatePlanner = usePrivatePlanner()
+  const privateMode = !sample && !!privatePlanner.owner
+  const data = sample ? sampleData : privateMode ? privatePlanner.data ?? personalData : personalData
+  const setData = sample ? setSampleData : privateMode ? privatePlanner.update : setPersonalData
   const main = useRef<HTMLElement>(null)
   useEffect(() => {
     function change() {
@@ -71,26 +75,45 @@ export function App() {
     <div className="workspace">
       <header className="topbar">
         <span>HKU <span className="separator">/</span> BEng Computer Science</span>
-        <span className="mode">{sample ? 'Sample plan' : 'Session only'}</span>
+        <span className="mode">{sample ? 'Sample plan' : privateMode ? 'Private account' : 'Session only'}</span>
       </header>
       <main id="main" className="content" ref={main} tabIndex={-1}>
         <div className="page-heading"><h1>{current?.label}</h1></div>
-        {page === 'overview' && <OverviewPage data={data} sample={sample} openSample={openSample} />}
+        {privateMode && <section className="panel account-banner">
+          {privatePlanner.ready ? <div className="actions">
+            <button className="button" disabled={!privatePlanner.draft || privatePlanner.saving || privatePlanner.stale}
+              onClick={() => void privatePlanner.save()}>{privatePlanner.saving ? 'Saving…' : 'Save changes'}</button>
+            {privatePlanner.stale && <button className="secondary" onClick={() => {
+              if (window.confirm('Discard this draft and reload the saved plan?')) privatePlanner.reloadSaved()
+            }}>Reload saved copy</button>}
+          </div> : <div className="actions"><p>Loading private academic data.</p>
+            <button className="secondary" onClick={privatePlanner.reloadSaved}>Retry load</button></div>}
+          <p role="status">{privatePlanner.stale ? 'The saved plan changed on another device. Your local draft is available until you reload.' : privatePlanner.message || (privatePlanner.draft ? 'Unsaved changes' : '')}</p>
+        </section>}
+        {(!privateMode || privatePlanner.ready) && page === 'overview' && <OverviewPage data={data} sample={sample} openSample={openSample} />}
         {page === 'settings' && <section className="panel narrow"><h2>Appearance</h2>
           <label>Theme <select value={theme} onChange={(event) => setTheme(event.target.value as Theme)}>
             <option value="system">Follow system</option><option value="light">Light</option><option value="dark">Dark</option>
           </select></label>
         </section>}
-        {page === 'settings' && <section className="panel narrow"><h2>Academic semester</h2>
+        {page === 'settings' && <section className="panel narrow"><h2>Private account</h2>
+          {privatePlanner.owner ? <button className="secondary" onClick={() => {
+            if (!privatePlanner.draft || window.confirm('Sign out and discard your unsaved draft?')) void privatePlanner.signOut()
+          }}>Sign out</button> : accountsEnabled ? <button className="button" disabled={privatePlanner.authLoading}
+            onClick={() => void privatePlanner.signIn()}>Sign in with {accountProvider === 'github' ? 'GitHub' : 'Google'}</button> :
+            <p className="muted">Private accounts are unavailable in this preview. Session edits clear on reload.</p>}
+          {!privateMode && <p role="status">{privatePlanner.message}</p>}
+        </section>}
+        {(!privateMode || privatePlanner.ready) && page === 'settings' && <section className="panel narrow"><h2>Academic semester</h2>
           <label>Active semester<select value={data.activeTerm} onChange={(event) => setData({ ...data, activeTerm: event.target.value })}>
             {starterTerms.map((term) => <option key={term} value={term}>{termLabel(term)}</option>)}
           </select></label>
           {sample && <button className="secondary" onClick={() => { setSample(false) }}>Exit sample plan</button>}
         </section>}
-        {page === 'plan' && <PlanPage key={sample ? 'sample' : 'personal'} data={data} update={setData} />}
-        {page === 'courses' && <CoursesPage data={data} update={setData} />}
-        {page === 'grades' && <GradesPage data={data} />}
-        {page === 'calendar' && <CalendarPage key={sample ? 'sample' : 'personal'} data={data} sample={sample} update={setData} />}
+        {(!privateMode || privatePlanner.ready) && page === 'plan' && <PlanPage key={sample ? 'sample' : 'personal'} data={data} update={setData} />}
+        {(!privateMode || privatePlanner.ready) && page === 'courses' && <CoursesPage data={data} update={setData} />}
+        {(!privateMode || privatePlanner.ready) && page === 'grades' && <GradesPage data={data} />}
+        {(!privateMode || privatePlanner.ready) && page === 'calendar' && <CalendarPage key={sample ? 'sample' : 'personal'} data={data} sample={sample} update={setData} />}
       </main>
     </div>
     <nav className="mobile-nav" aria-label="Mobile navigation">
