@@ -125,3 +125,22 @@
     .form-grid, .compare-picker { grid-template-columns: minmax(0,1fr); }
   }
 }
+
+@layer components {
+  .metric-grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 1.15rem; }
+  .metric { font: 400 2.8rem/1 var(--serif); }
+  .metric span { font: 500 1rem 'Inter Variable', system-ui; color: var(--muted); }
+  progress { width: 100%; accent-color: var(--accent); }
+  .week-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(7,minmax(0,1fr)); gap: 0.5rem; }
+  .week-grid > li { min-width: 0; padding: 0.5rem; background: var(--bg); border-top: 2px solid var(--line); }
+  .week-grid h3 { font-size: 0.83rem; color: var(--muted); margin-bottom: 0.5rem; }
+  .event, .official { margin-bottom: 0.45rem; background: var(--soft); padding: 0.45rem; border-radius: 0.35rem; overflow-wrap: anywhere; }
+  .event summary { cursor: pointer; min-height: 44px; list-style: none; align-content: center; }
+  .event summary span, .official span { display: block; color: var(--muted); font-size: 0.76rem; }
+  .event-actions { display: flex; flex-wrap: wrap; gap: 0.3rem; margin-top: 0.35rem; }
+  .clash { font-size: 0.78rem; color: var(--warning); }
+}
+@layer responsive {
+  @media (max-width: 1020px) { .week-grid { grid-template-columns: repeat(3,minmax(0,1fr)); } }
+  @media (max-width: 640px) { .week-grid, .metric-grid { grid-template-columns: minmax(0,1fr); } }
+}

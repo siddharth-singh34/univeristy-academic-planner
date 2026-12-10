@@ -13,6 +13,7 @@ test('sample opens planning and hash routes survive reload', async ({ page }) =>
 test('keyboard skip and theme settings work at 320 pixels', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 760 })
   await page.goto('/')
+  await expect(page.getByRole('heading', { name: 'Overview' })).toBeVisible()
   await page.keyboard.press('Tab')
   await expect(page.getByRole('link', { name: 'Skip to content' })).toBeFocused()
   await page.keyboard.press('Enter')
@@ -46,4 +47,19 @@ test('course edits and plan assumptions stay separate on mobile', async ({ page 
   await page.getByText('More', { exact: true }).click()
   await page.getByRole('link', { name: 'Grades' }).click()
   await expect(page.getByText('Recorded · 3.00')).toBeVisible()
+})
+
+test('sample calendar detects overlaps and shows official dates separately', async ({ page }) => {
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Try a sample plan' }).click()
+  await page.getByRole('link', { name: 'Calendar', exact: true }).click()
+  await expect(page.getByText('Sample lecture', { exact: true })).toBeVisible()
+  await expect(page.getByText('Teaching begins', { exact: true })).toBeVisible()
+  await page.getByLabel('Event title').fill('New synthetic class')
+  await page.getByLabel('Start time').fill('10:30')
+  await page.getByLabel('End time').fill('11:30')
+  await page.getByRole('button', { name: 'Save event' }).click()
+  await expect(page.getByText(/Overlap · Sample lecture/)).toBeVisible()
+  await page.getByRole('link', { name: 'Overview', exact: true }).click()
+  await expect(page.getByText('3 commitments · 1 assignment deadline')).toBeVisible()
 })
