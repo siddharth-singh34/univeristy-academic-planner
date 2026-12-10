@@ -196,3 +196,12 @@ test('invalid academic inputs fail with explicit errors', () => {
   assert.throws(() => calculateHkuGpa([attempt('COMP1117')], [plan('COMP1117', firstTerm)]), /recorded result/)
   assert.throws(() => evaluateHkuDegree([], { confirmations: [{ requirementId: 'internship', courseCode: 'COMP4801' }] }), /unsupported/)
 })
+
+test('an oversized credit entry cannot stand in for a missing mandatory course', () => {
+  const result = evaluateHkuDegree([
+    attempt('COMP1110', { credits: 12 }), ...['COMP1117', 'COMP2113', 'MATH1013', 'MATH2012', 'MATH2014'].map((code) => attempt(code)),
+  ]).recorded
+  assert.equal(requirement(result, 'foundation').status, 'needs-confirmation')
+  assert.equal(requirement(result, 'foundation').appliedCredits, 30)
+  assert.ok(result.unallocatedCourses.includes('COMP1110'))
+})

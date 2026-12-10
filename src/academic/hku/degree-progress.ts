@@ -139,18 +139,33 @@ function evaluate(entries: readonly AcademicEntry[], confirmations: ReturnType<t
     let chosen: AcademicEntry[] = []
     let missingAreas: readonly string[] = []
     let confirmed = false
+    let fixedOptionCovered = false
+    let creditMismatch = false
     if (kind === 'course-options') {
       const substitution = curriculum.confirmedSubstitutions.find((rule) => rule.requirementId === id)
       const options = substitution && supportedCode ? [
         ...requirement.anyOf, ...requirement.anyOf.map((codes) => codes.map((code) => code === substitution.replaces ? supportedCode : code)),
       ] : requirement.anyOf
       for (const option of options) {
-        const candidates = chooseCredits(optionsFor(option).filter((entry) => !reservedForOtherArea(entry)), creditUnits(credits))
+        const matching = optionsFor(option).filter((entry) => {
+          if (reservedForOtherArea(entry)) return false
+          const canonical = entry.courseCode === supportedCode && substitution ? substitution.replaces : entry.courseCode
+          const catalogue: Readonly<Record<string, number>> = hkuStarterCatalogue.creditsByCode
+          if (catalogue[canonical] === entry.credits) return true
+          creditMismatch = true
+          return false
+        })
+        const candidates = chooseCredits(matching, creditUnits(credits))
         const candidateUnits = total(candidates)
         const chosenUnits = total(chosen)
-        if (candidateUnits > chosenUnits ||
-          (candidateUnits === chosenUnits && total(candidates.filter((entry) => !entry.planned)) >
-            total(chosen.filter((entry) => !entry.planned)))) chosen = candidates
+        const coversOption = candidates.length === option.length && candidateUnits === creditUnits(credits)
+        const moreRecorded = total(candidates.filter((entry) => !entry.planned)) >
+          total(chosen.filter((entry) => !entry.planned))
+        if ((coversOption && !fixedOptionCovered) || (coversOption === fixedOptionCovered &&
+          (candidateUnits > chosenUnits || (candidateUnits === chosenUnits && moreRecorded)))) {
+          chosen = candidates
+          fixedOptionCovered = coversOption
+        }
       }
     } else if (kind === 'confirmation') {
       const code = id === 'academic-english' ? 'CAES1001' : supportedCode
@@ -170,10 +185,11 @@ function evaluate(entries: readonly AcademicEntry[], confirmations: ReturnType<t
     }
     for (const entry of chosen) used.add(entry.courseCode)
     const applied = total(chosen) / 1000
-    const satisfied = confirmed || (credits > 0 && applied === credits && missingAreas.length === 0)
+    const satisfied = confirmed || (kind === 'course-options' ? fixedOptionCovered :
+      credits > 0 && applied === credits && missingAreas.length === 0)
     const alternative = curriculum.confirmedSubstitutions.find((rule) => rule.requirementId === id)
     const conditionalCourse = alternative && 'substitute' in alternative ? alternative.substitute : undefined
-    const needsConfirmation = kind === 'confirmation' ||
+    const needsConfirmation = creditMismatch || kind === 'confirmation' ||
       (conditionalCourse !== undefined && available.has(conditionalCourse) && !confirmations.has(id)) ||
       (kind === 'common-core' && unused.some((entry) =>
         reservedForOtherArea(entry) && entry.degreeCategory?.kind !== 'common-core')) ||
@@ -187,7 +203,8 @@ function evaluate(entries: readonly AcademicEntry[], confirmations: ReturnType<t
       evidence: kind === 'common-core' ? curriculum.commonCoreEvidence : curriculum.evidence,
       reason: satisfied ? 'The allocated courses or confirmed decision cover this requirement.' :
         kind === 'confirmation' ? requirement.subject :
-          missingAreas.length ? 'Complete the remaining Common Core areas.' :
+          creditMismatch ? 'Confirm the recorded credit value against the curriculum.' :
+            missingAreas.length ? 'Complete the remaining Common Core areas.' :
             needsConfirmation ? 'Confirm the course classification or approved substitution.' :
               'Additional eligible credits or courses are required.',
     }
