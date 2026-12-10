@@ -1,6 +1,6 @@
 # Development progress
 
-Stages 1–4 are approved. MVP progress is 6 of 9 verified. Release progress is 0 of 2 verified. Phase 2 is complete (2.1 and 2.2 verified). Phase 3 is complete. Phase 4 is approved and underway.
+Stages 1–4 are approved. MVP progress is 6 of 9 verified. Release progress is 0 of 2 verified. Phase 2 is complete (2.1 and 2.2 verified). Phase 3 is complete. Phase 4 implementation is on feat/planner-mvp and awaits hosted Supabase staging verification. Phase 5 remains untouched.
 
 | Unit | Status | Verification / remaining work |
 | --- | --- | --- |
@@ -10,9 +10,9 @@ Stages 1–4 are approved. MVP progress is 6 of 9 verified. Release progress is 
 | 3.1 | Completed and verified | Responsive shell, themes and sample onboarding. Keyboard and 320 px checks passed on commit 4dfc5a6. [CI](https://github.com/siddharth-singh34/univeristy-academic-planner/actions/runs/48665390892). |
 | 3.2 | Completed and verified | Manual course records, scenario duplication, isolated projections and comparison rows. Browser checks passed on 2a9087b. [CI](https://github.com/siddharth-singh34/univeristy-academic-planner/actions/runs/48666048655). |
 | 3.3 | Completed and verified | HKU calendar, weekly agenda and overlap checks. Commit 08eda54 passed [CI](https://github.com/siddharth-singh34/univeristy-academic-planner/actions/runs/48666642812) and Chromium smoke on a temporary Cloudflare preview. Connected account branch build failed and production served the existing baseline. |
-| 4.1 | Implemented, awaiting verification | Auth and owner-scoped save flow implemented. Local two-user isolation, atomicity, retry and stale-write tests passed. Hosted OAuth requires a separate Supabase staging project. |
-| 4.2 | Implemented, awaiting verification | JSON export and account deletion implemented. Local request validation, cascade, stale token and synthetic recovery tests passed. Hosted deletion and restore remain pending staging. |
-| 4.3 | Implemented, awaiting verification | Local release candidate passed lint, type check, build, 25 Node tests, seven browser tests, Deno Edge Function type check and production dependency audit. Synthetic preview and private staging are separate checks. |
+| 4.1 | Implemented, awaiting verification | Commit 3f5d161 passed [CI](https://github.com/siddharth-singh34/univeristy-academic-planner/actions/runs/48667606570) and embedded Postgres isolation, atomicity, retry and stale-write checks. Hosted OAuth, callback configuration and live sync await a separate Supabase staging project. |
+| 4.2 | Implemented, awaiting verification | Commit 2127f33 passed [CI](https://github.com/siddharth-singh34/univeristy-academic-planner/actions/runs/48668005973). Export, cascade deletion, stale-session denial and isolated synthetic recovery passed. End-to-end hosted deletion and a hosted restore drill await staging. |
+| 4.3 | Implemented, awaiting verification | Candidate 95c9c98 passed [CI](https://github.com/siddharth-singh34/univeristy-academic-planner/actions/runs/48668550461), 25 Node tests, seven browser tests and Deno type check. No production dependency vulnerabilities were reported. The temporary Cloudflare preview served the exact 88.16 kB gzip entry chunk and required response headers. Mobile comparison, calendar and account-unavailable states passed a live smoke check. Private staging and the connected Cloudflare branch build remain pending. |
 | 5.1 | Not started | See the roadmap for dependencies and acceptance checks. |
 | 5.2 | Not started | See the roadmap for dependencies and acceptance checks. |
 | 6.1 | Deferred | See the roadmap for dependencies and acceptance checks. |
