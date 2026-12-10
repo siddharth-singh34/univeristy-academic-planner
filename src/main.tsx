@@ -1,18 +1,11 @@
+import '@fontsource-variable/inter'
+import '@fontsource/instrument-serif'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
+import { App } from './planner/App.tsx'
 import './styles.css'
 
 const root = document.getElementById('root')
+if (!root) throw new Error('Missing application root.')
 
-if (!root) {
-  throw new Error('Missing application root')
-}
-
-createRoot(root).render(
-  <StrictMode>
-    <main>
-      <h1>University Academic Planner</h1>
-      <p>An independent academic planning project for university students.</p>
-    </main>
-  </StrictMode>,
-)
+createRoot(root).render(<StrictMode><App /></StrictMode>)

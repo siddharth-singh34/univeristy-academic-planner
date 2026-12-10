@@ -5,3 +5,7 @@ dist/
 .env.*
 !.env.example
 *.log
+
+.wrangler/
+playwright-report/
+test-results/
