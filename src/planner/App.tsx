@@ -1,3 +1,5 @@
+import { CoursesPage, GradesPage, PlanPage } from './academic-pages.tsx'
+import { emptyPlanner, samplePlanner, starterTerms, termLabel } from './model.ts'
 import { useEffect, useRef, useState } from 'react'
 import { ArrowRight, BookOpen, CalendarDays, ChartNoAxesColumn, ChevronDown, GraduationCap, LayoutGrid, Map, Settings2 } from 'lucide-react'
 
@@ -28,6 +30,10 @@ export function App() {
   const [page, setPage] = useState(currentPage)
   const [theme, setTheme] = useState(savedTheme)
   const [sample, setSample] = useState(false)
+  const [personalData, setPersonalData] = useState(emptyPlanner)
+  const [sampleData, setSampleData] = useState(samplePlanner)
+  const data = sample ? sampleData : personalData
+  const setData = sample ? setSampleData : setPersonalData
   const main = useRef<HTMLElement>(null)
   useEffect(() => {
     function change() {
@@ -64,7 +70,7 @@ export function App() {
     <div className="workspace">
       <header className="topbar">
         <span>HKU <span className="separator">/</span> BEng Computer Science</span>
-        <span className="mode">{sample ? 'Sample plan' : '2025–26 entry'}</span>
+        <span className="mode">{sample ? 'Sample plan' : 'Session only'}</span>
       </header>
       <main id="main" className="content" ref={main} tabIndex={-1}>
         {page === 'overview' ? <>
@@ -72,7 +78,8 @@ export function App() {
           <section className="welcome" aria-labelledby="welcome-title">
             <div><h2 id="welcome-title">Plan your next semester</h2>
             <p>Compare course choices, check degree requirements and see how your projected GPA changes.</p>
-            <button className="button" onClick={openSample}>Try a sample plan <ArrowRight size={17} aria-hidden="true" /></button></div>
+            <div className="actions"><button className="button" onClick={openSample}>Try a sample plan <ArrowRight size={17} aria-hidden="true" /></button>
+            <a className="button" href="#/courses">Open my course record</a></div></div>
             <div className="welcome-art" aria-hidden="true"><Map size={80} strokeWidth={0.85} /></div>
           </section>
           <div className="overview-grid">
@@ -85,12 +92,16 @@ export function App() {
             <option value="system">Follow system</option><option value="light">Light</option><option value="dark">Dark</option>
           </select></label>
         </section>}
-        {page === 'plan' && <section className="panel"><h2>{sample ? 'Sample comparison' : 'Semester plans'}</h2>
-          {sample ? <><p>Fictional records for the HKU Computer Science 2025–26 cohort.</p><ul><li>Systems option · COMP3234</li><li>Database option · COMP3278</li></ul></> :
-            <button className="button" onClick={openSample}>Try a sample plan</button>}
+        {page === 'settings' && <section className="panel narrow"><h2>Academic semester</h2>
+          <label>Active semester<select value={data.activeTerm} onChange={(event) => setData({ ...data, activeTerm: event.target.value })}>
+            {starterTerms.map((term) => <option key={term} value={term}>{termLabel(term)}</option>)}
+          </select></label>
+          {sample && <button className="secondary" onClick={() => { setSample(false) }}>Exit sample plan</button>}
         </section>}
-        {page !== 'overview' && page !== 'settings' && page !== 'plan' &&
-          <section className="panel"><p className="muted">There are no entries to display yet.</p></section>}
+        {page === 'plan' && <PlanPage key={sample ? 'sample' : 'personal'} data={data} update={setData} />}
+        {page === 'courses' && <CoursesPage data={data} update={setData} />}
+        {page === 'grades' && <GradesPage data={data} />}
+        {page === 'calendar' && <section className="panel"><p className="muted">There are no entries to display yet.</p></section>}
       </main>
     </div>
     <nav className="mobile-nav" aria-label="Mobile navigation">
