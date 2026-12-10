@@ -39,7 +39,11 @@ export type StudentAttempt = Readonly<{
   termId: string
   courseCode: string
   credits: number
+  degreeCategory?: { kind: 'common-core'; area: string; microcredential: boolean } |
+    { kind: 'disciplinary-elective' | 'free-elective' }
   result: { kind: 'letter-grade'; grade: string } |
     { kind: 'pass-fail'; passed: boolean } |
-    { kind: 'in-progress' }
+    { kind: 'in-progress' } |
+    { kind: 'transfer-credit'; confirmed: boolean } |
+    { kind: 'advanced-standing'; confirmed: boolean; approvedHkuGrade?: string }
 }>

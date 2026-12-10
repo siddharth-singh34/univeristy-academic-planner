@@ -98,6 +98,13 @@ export const hkuStarterCatalogue = {
 } as const
 
 export const hkuCourseRules = [
+  { courseCode: 'COMP2119', kind: 'prerequisite', anyOf: [['COMP2113'], ['COMP2123'], ['ENGG1340']], evidence: { sourceId: 'syllabus', locator: 'COMP2119, syllabus p. 13' } },
+  { courseCode: 'COMP2119', kind: 'mutual-exclusion', anyOf: [['COMP2118']], evidence: { sourceId: 'syllabus', locator: 'COMP2119, syllabus p. 13' } },
+  { courseCode: 'COMP3234', kind: 'prerequisite',
+    anyOf: ['COMP2113', 'COMP2123', 'ELEC2543', 'ENGG1340'].flatMap((programming) =>
+      ['COMP2120', 'ELEC2441'].map((architecture) => [programming, architecture])),
+    evidence: { sourceId: 'syllabus', locator: 'COMP3234, syllabus pp. 14–15' } },
+  { courseCode: 'COMP3234', kind: 'mutual-exclusion', anyOf: [['ELEC3443']], evidence: { sourceId: 'syllabus', locator: 'COMP3234, syllabus p. 15' } },
   { courseCode: 'COMP3251', kind: 'prerequisite', anyOf: [['COMP2119'], ['COMP2118']], evidence: { sourceId: 'syllabus', locator: 'COMP3251, syllabus p. 15' } },
   { courseCode: 'COMP3251', kind: 'mutual-exclusion', anyOf: [['COMP3250'], ['COMP3252']], evidence: { sourceId: 'syllabus', locator: 'COMP3251, syllabus p. 15' } },
   { courseCode: 'COMP3278', kind: 'prerequisite', anyOf: [['COMP2119'], ['COMP2118'], ['COMP2502'], ['ELEC2543'], ['FITE2000']], evidence: { sourceId: 'syllabus', locator: 'COMP3278, syllabus p. 16' } },

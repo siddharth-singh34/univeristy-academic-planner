@@ -13,4 +13,4 @@ The repository contains source links and independently structured facts. It omit
 
 Catalogue and disciplinary elective coverage is limited to selected, manually checked course codes and credits. Keep unlisted courses eligible for manual review. The catalogue provides no offering or seat availability assertions. Elective allocation counts each course once. Exceptions for a student, conditional programme substitutions and unverified offerings require confirmation. The COMP3252 threshold and approval case, and the Common Core annual load exceptions, remain recorded for review.
 
-The sample records and future plans are fictional. GPA and degree rule evaluation are scheduled for subphase 2.2. The files are checked locally and in CI and are currently outside the frontend entry point.
+The sample records and future plans are fictional. See [academic calculations](ACADEMIC_CALCULATIONS.md) for the shared GPA, degree and prerequisite functions. The files are checked locally and in CI and are currently outside the frontend entry point.
