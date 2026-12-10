@@ -63,3 +63,11 @@ test('sample calendar detects overlaps and shows official dates separately', asy
   await page.getByRole('link', { name: 'Overview', exact: true }).click()
   await expect(page.getByText('3 commitments · 1 assignment deadline')).toBeVisible()
 })
+
+test('session export works when private accounts are unavailable', async ({ page }) => {
+  await page.goto('/#/settings')
+  await expect(page.getByText(/Private accounts are unavailable/)).toBeVisible()
+  const pending = page.waitForEvent('download')
+  await page.getByRole('button', { name: 'Export planner data' }).click()
+  expect((await pending).suggestedFilename()).toBe('academic-planner-backup.json')
+})

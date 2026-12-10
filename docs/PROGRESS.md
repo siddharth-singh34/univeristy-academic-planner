@@ -11,7 +11,7 @@ Stages 1–4 are approved. MVP progress is 6 of 9 verified. Release progress is 
 | 3.2 | Completed and verified | Manual course records, scenario duplication, isolated projections and comparison rows. Browser checks passed on 2a9087b. [CI](https://github.com/siddharth-singh34/univeristy-academic-planner/actions/runs/48666048655). |
 | 3.3 | Completed and verified | HKU calendar, weekly agenda and overlap checks. Commit 08eda54 passed [CI](https://github.com/siddharth-singh34/univeristy-academic-planner/actions/runs/48666642812) and Chromium smoke on a temporary Cloudflare preview. Connected account branch build failed and production served the existing baseline. |
 | 4.1 | Implemented, awaiting verification | Auth and owner-scoped save flow implemented. Local two-user isolation, atomicity, retry and stale-write tests passed. Hosted OAuth requires a separate Supabase staging project. |
-| 4.2 | Not started | See the roadmap for dependencies and acceptance checks. |
+| 4.2 | Implemented, awaiting verification | JSON export and account deletion implemented. Local request validation, cascade, stale token and synthetic recovery tests passed. Hosted deletion and restore remain pending staging. |
 | 4.3 | Not started | See the roadmap for dependencies and acceptance checks. |
 | 5.1 | Not started | See the roadmap for dependencies and acceptance checks. |
 | 5.2 | Not started | See the roadmap for dependencies and acceptance checks. |

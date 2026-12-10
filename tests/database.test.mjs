@@ -28,6 +28,7 @@ async function createDatabase() {
     insert into auth.users values ('${alice}'), ('${bob}');
   `)
   await database.exec(await readFile(new URL('../supabase/migrations/202612110001_planner.sql', import.meta.url), 'utf8'))
+  await database.exec(await readFile(new URL('../supabase/migrations/202612110002_account_deletion.sql', import.meta.url), 'utf8'))
   return database
 }
 
@@ -85,4 +86,40 @@ test('planner mutations enforce owner isolation, atomicity, version and retry se
       "insert into public.plan_items (owner_id, plan_id, position, course_code, term_id, details) values ($1,$2,1,'COMP1117','2026-27-s1','{}')",
       [bob, '12345678-1234-4234-8234-123456789abc']), /foreign key/)
   } finally { await db.close() }
+})
+
+test('recent authentication, cascade deletion and restored records respect the deletion ledger', async () => {
+  const db = await createDatabase()
+  let restored
+  try {
+    await db.query("insert into auth.sessions values ($1,$2,clock_timestamp()), ($3,$2,clock_timestamp() - interval '1 hour')", [request, alice, nextRequest])
+    await who(db, 'authenticated', alice)
+    await save(db, 0, request, payload('Private A'))
+    const session = async (id) => {
+      await db.query("select set_config('request.jwt.claims', $1, false)", [JSON.stringify({ session_id: id })])
+      return (await db.query('select public.planner_recent_session() as fresh')).rows[0].fresh
+    }
+    assert.equal(await session(request), true)
+    assert.equal(await session(nextRequest), false)
+    await who(db, 'authenticated', bob)
+    assert.equal(await session(request), false)
+    await save(db, 0, request, payload('Private B'))
+    await db.exec('reset role')
+    const snapshot = await db.dumpDataDir('gzip')
+    await db.query('delete from auth.users where id = $1', [alice])
+    const ledger = (await db.query('select owner_id from planner_private.account_deletions')).rows
+    assert.deepEqual(ledger, [{ owner_id: alice }])
+    assert.equal((await db.query('select count(*)::int as count from public.plans where owner_id = $1', [alice])).rows[0].count, 0)
+    await who(db, 'authenticated', alice)
+    assert.equal(await load(db), null)
+    assert.equal(await session(request), false)
+    await assert.rejects(() => save(db, 0, nextRequest, payload('Stale session')), /foreign key/)
+
+    restored = new PGlite({ loadDataDir: snapshot })
+    for (const row of ledger) await restored.query('delete from auth.users where id = $1', [row.owner_id])
+    await who(restored, 'authenticated', alice)
+    assert.equal(await load(restored), null)
+    await who(restored, 'authenticated', bob)
+    assert.equal((await load(restored)).data.plans[0].name, 'Private B')
+  } finally { await restored?.close(); await db.close() }
 })

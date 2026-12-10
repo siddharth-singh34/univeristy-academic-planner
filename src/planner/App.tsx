@@ -1,4 +1,5 @@
-import { accountProvider, accountsEnabled } from './supabase.ts'
+import { downloadPlannerExport } from './export.ts'
+import { accountProvider, accountsEnabled, plannerClient } from './supabase.ts'
 import { usePrivatePlanner } from './use-private-planner.ts'
 import { CalendarPage, OverviewPage } from './calendar-pages.tsx'
 import { CoursesPage, GradesPage, PlanPage } from './academic-pages.tsx'
@@ -33,6 +34,8 @@ export function App() {
   const [page, setPage] = useState(currentPage)
   const [theme, setTheme] = useState(savedTheme)
   const [sample, setSample] = useState(false)
+  const [deleting, setDeleting] = useState(false)
+  const [deletionMessage, setDeletionMessage] = useState('')
   const [personalData, setPersonalData] = useState(emptyPlanner)
   const [sampleData, setSampleData] = useState(samplePlanner)
   const privatePlanner = usePrivatePlanner()
@@ -54,6 +57,24 @@ export function App() {
   }, [theme])
   const current = pages.find(({ id }) => id === page)
   useEffect(() => { document.title = `${current?.label ?? 'Overview'} · University Academic Planner` }, [current])
+
+  async function deleteAccount() {
+    if (deleting || !privateMode || !window.confirm('Permanently delete your account and all saved planner data?')) return
+    setDeleting(true)
+    setDeletionMessage('')
+    try {
+      const client = await plannerClient()
+      const { error } = await client.functions.invoke('delete-planner-account', { body: { confirmation: 'DELETE' } })
+      if (error) {
+        setDeletionMessage(error.context?.status === 403 ? 'Sign out and sign in again before deleting your account.' :
+          'Account deletion could not be confirmed. Check the connection and try again.')
+        return
+      }
+      await privatePlanner.signOut()
+      setDeletionMessage('Account and saved planner records deleted.')
+    } catch { setDeletionMessage('Account deletion could not be confirmed.') }
+    finally { setDeleting(false) }
+  }
 
   function openSample() {
     setSample(true)
@@ -103,6 +124,17 @@ export function App() {
             onClick={() => void privatePlanner.signIn()}>Sign in with {accountProvider === 'github' ? 'GitHub' : 'Google'}</button> :
             <p className="muted">Private accounts are unavailable in this preview. Session edits clear on reload.</p>}
           {!privateMode && <p role="status">{privatePlanner.message}</p>}
+        </section>}
+        {page === 'settings' && <section className="panel narrow"><h2>Data and privacy</h2>
+          <p className="muted">{privateMode
+            ? 'Saved academic records belong to your account. An export includes the current workspace, including unsaved edits.'
+            : 'Sample and session records stay in this tab and clear when you reload.'}</p>
+          {(!privateMode || privatePlanner.ready) && <button className="secondary"
+            onClick={() => downloadPlannerExport(data, sample ? 'sample' : privateMode ? 'private' : 'session')}>Export planner data</button>}
+          {privateMode && <button className="secondary" disabled={deleting || privatePlanner.saving}
+            onClick={() => void deleteAccount()}>{deleting ? 'Deleting…' : 'Delete account'}</button>}
+          <p role="status">{deletionMessage}</p>
+          <p className="muted">The planner is independent of HKU. Use your app sign-in to access saved records.</p>
         </section>}
         {(!privateMode || privatePlanner.ready) && page === 'settings' && <section className="panel narrow"><h2>Academic semester</h2>
           <label>Active semester<select value={data.activeTerm} onChange={(event) => setData({ ...data, activeTerm: event.target.value })}>

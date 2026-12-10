@@ -1,0 +1,5 @@
+project_id = "university-academic-planner"
+
+[functions.delete-planner-account]
+# The handler verifies the user with Auth, then checks the matching database session.
+verify_jwt = false
