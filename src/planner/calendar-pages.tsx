@@ -7,6 +7,7 @@ import { hkuAcademicCalendar } from '../academic/hku/calendar.ts'
 import { hkuSources } from '../academic/hku/curriculum-2025-26.ts'
 import { addDays, agenda, formatDay, mondayOf, todayInHongKong, validateEvent } from './calendar.ts'
 import type { CalendarEntry } from './calendar.ts'
+import { accountsEnabled } from './supabase.ts'
 import { termLabel } from './model.ts'
 import type { PlannerData } from './model.ts'
 
@@ -25,7 +26,7 @@ export function OverviewPage({ data, sample, openSample }: { data: PlannerData; 
     {!data.courses.length && !data.events.length ? <section className="welcome" aria-labelledby="welcome-title">
       <div><h2 id="welcome-title">Plan your next semester</h2><p>Compare course choices, check degree requirements and see how your projected GPA changes.</p>
         <div className="actions"><button className="button" onClick={openSample}>Try a sample plan <ArrowRight size={17} aria-hidden="true" /></button>
-          <a className="button" href="#/courses">Open my course record</a></div></div>
+          <a className="button" href={accountsEnabled ? "#/settings" : "#/courses"}>{accountsEnabled ? "Create my plan" : "Open my course record"}</a></div></div>
       <div className="welcome-art" aria-hidden="true"><CalendarDays size={80} strokeWidth={0.85} /></div>
     </section> : <div className="metric-grid">
       <section className="panel"><h2>Semester GPA</h2><div className="metric">{term?.gpa?.toFixed(2) ?? '—'}</div><p className="muted">{termLabel(data.activeTerm)}</p></section>

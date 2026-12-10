@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
 import { accountProvider, accountsEnabled, plannerClient } from './supabase.ts'
-import { parsePlanner, parseSnapshot } from './private-data.ts'
 import { emptyPlanner } from './model.ts'
 import type { PlannerData } from './model.ts'
 
@@ -55,6 +54,7 @@ export function usePrivatePlanner() {
         const client = await plannerClient()
         const { data, error } = await client.rpc('load_planner')
         if (error) throw error
+        const { parseSnapshot } = await import('./private-data.ts')
         const saved = parseSnapshot(data)
         if (!active || currentOwner.current !== owner || request !== sequence ||
           (saved?.version ?? 0) < appliedVersion.current) return
@@ -89,6 +89,7 @@ export function usePrivatePlanner() {
     setSaving(true)
     setMessage('')
     try {
+      const { parsePlanner } = await import('./private-data.ts')
       const payload = parsePlanner(pending.data)
       const client = await plannerClient()
       const { data, error } = await client.rpc('save_planner', {

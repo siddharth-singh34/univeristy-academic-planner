@@ -151,7 +151,7 @@ declare
 begin
   if owner is null then raise exception using errcode = '42501', message = 'Sign-in required'; end if;
   if expected_version is null or expected_version < 0 or mutation_id is null or
-    payload is null or pg_column_size(payload) > 262144 or
+    payload is null or octet_length(payload::text) > 262144 or
     jsonb_typeof(payload->'courses') is distinct from 'array' or
     jsonb_typeof(payload->'plans') is distinct from 'array' or
     jsonb_typeof(payload->'events') is distinct from 'array' then
@@ -159,6 +159,9 @@ begin
   end if;
   if jsonb_array_length(payload->'courses') > 300 or jsonb_array_length(payload->'plans') not between 1 and 20 or
     jsonb_array_length(payload->'events') > 500 or exists (
+      select 1 from jsonb_array_elements(payload->'events') event
+      where coalesce(event->>'kind', '') not in ('class', 'exam', 'assignment')
+    ) or exists (
       select 1 from jsonb_array_elements(payload->'plans') plan
       where case when jsonb_typeof(plan->'courses') is distinct from 'array' then true
         else jsonb_array_length(plan->'courses') > 150 end

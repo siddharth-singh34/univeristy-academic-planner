@@ -28,4 +28,6 @@ Implement one approved row at a time. For each row, read the relevant specs, pre
 | 8.2 | Documented permission | Evaluate Moodle and Portal separately. | Record permissions, feasibility and fallback. Authorised pilot only. |
 | 8.3 | 6.4, 7.2, separate approval | Evaluate optional local AI on synthetic records. | Verify citations, accuracy, consent and device support. Local first. |
 
+The Phase 3 preview was verified with synthetic data on a temporary Cloudflare deployment. Phase 4 hosted checks use a separate Supabase project and the [staging runbook](OPERATIONS.md). The progress tracker records local, CI and hosted evidence separately.
+
 Use Medium reasoning for routine implementation, High for academic correctness and release testing, and Extra High for complex architecture or security work.

@@ -1,16 +1,29 @@
 # University Academic Planner
 
-An independent planner for comparing HKU Computer Science course plans, degree progress, projected GPA and workload. The first curriculum reference is the 2025–26 BEng(CompSc) intake. This project is independent of HKU.
+An independent planner for comparing HKU Computer Science course plans, degree progress, projected GPA and workload. The initial rules follow the 2025–26 BEng(CompSc) cohort.
 
 ## Local setup
 
-Use Node.js 24 and npm. From the repository root, run:
+Use Node.js 24 and npm from the repository root.
 
 ```sh
 npm ci
 npm run dev
 ```
 
-Before committing, run `npm run typecheck`, `npm test` and `npm run build`. This baseline serves a placeholder page. Its build requires no application credentials. The environment example reserves public client settings for a later integration.
+Try a fictional sample or create a session-only academic record. The sample, calculations, calendar and export run without service credentials. For private accounts, use a separate Supabase staging project and follow [the operations guide](docs/OPERATIONS.md). Keep real credentials and academic records out of Git.
 
-See [the roadmap](docs/ROADMAP.md) and [progress](docs/PROGRESS.md) for feature and verification status. This project is developed by Siddharth Singh with AI-assisted development.
+## Verification
+
+```sh
+npm run lint
+npm run typecheck
+npm test
+npm run build
+npx playwright install chromium
+npm run test:e2e
+```
+
+The database tests run the migrations against embedded PostgreSQL and simulate authenticated roles. They cover tenant isolation and recovery without a hosted account. Browser tests cover the built app.
+
+See [the roadmap](docs/ROADMAP.md), [progress](docs/PROGRESS.md) and [academic calculations](docs/ACADEMIC_CALCULATIONS.md). This project is developed by Siddharth Singh with AI-assisted development.

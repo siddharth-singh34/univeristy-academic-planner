@@ -57,12 +57,13 @@ export function CoursesPage({ data, update }: { data: PlannerData; update: Updat
     event.preventDefault()
     const source = event.currentTarget
     const form = new FormData(source)
+    const award = editing?.result.kind === 'transfer-credit' || editing?.result.kind === 'advanced-standing' ? editing.result : undefined
     try {
       const next: CourseRecord = {
         id: editing?.id ?? crypto.randomUUID(),
         courseCode: courseCode(read(form, 'code')),
         title: read(form, 'title'), instructor: read(form, 'instructor'), credits: creditsOf(form),
-        termId: read(form, 'term'), result: resultOf(read(form, 'grade')), degreeCategory: courseCategory(form),
+        termId: read(form, 'term'), result: award ?? resultOf(read(form, 'grade')), degreeCategory: courseCategory(form),
         archived: editing?.archived ?? false,
       }
       update(verifyPlanner({ ...data, courses: editing
@@ -113,7 +114,9 @@ export function CoursesPage({ data, update }: { data: PlannerData; update: Updat
         <label>Semester<input name="term" list="term-options" required pattern="[0-9]{4}-[0-9]{2}-(s1|s2|summer)" defaultValue={editing?.termId ?? data.activeTerm} /></label>
         <label>Credits<input name="credits" type="number" min="0" max="240" step="0.001" required defaultValue={editing?.credits ?? 6} /></label>
         <label>Instructor<input name="instructor" maxLength={120} defaultValue={editing?.instructor} /></label>
-        <GradeInput defaultValue={editing ? resultValue(editing.result) : undefined} />
+        {editing?.result.kind === 'transfer-credit' || editing?.result.kind === 'advanced-standing' ?
+          <p className="muted">{gradeLabel(editing.result)} · recorded award</p> :
+          <GradeInput defaultValue={editing ? resultValue(editing.result) : undefined} />}
         <label className="full-row">Confirmed elective classification<select name="category" defaultValue={editing?.degreeCategory?.kind === 'common-core' ? editing.degreeCategory.area : editing?.degreeCategory?.kind ?? ''}>
           <option value="">Use programme rules</option><option value="free-elective">Free elective</option><option value="disciplinary-elective">Disciplinary elective</option>
           {areas.map((area) => <option key={area} value={area}>Common Core · {area}</option>)}
