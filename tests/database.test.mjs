@@ -5,6 +5,7 @@ import { PGlite } from '@electric-sql/pglite'
 
 export const alice = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
 export const bob = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb'
+const emptyAccount = 'ffffffff-ffff-4fff-8fff-ffffffffffff'
 export const planId = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc'
 export const request = 'dddddddd-dddd-4ddd-8ddd-dddddddddddd'
 export const nextRequest = 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee'
@@ -14,6 +15,9 @@ async function createDatabase() {
   await database.exec(`
     create role anon;
     create role authenticated;
+    create role planner_migrator createrole;
+    alter schema public owner to planner_migrator;
+    grant create on database postgres to planner_migrator;
     create schema auth;
     create table auth.users (id uuid primary key);
     create table auth.sessions (id uuid primary key, user_id uuid references auth.users on delete cascade, created_at timestamptz not null);
@@ -23,12 +27,22 @@ async function createDatabase() {
     create function auth.jwt() returns jsonb language sql stable as $$
       select coalesce(nullif(current_setting('request.jwt.claims', true), '')::jsonb, '{}'::jsonb)
     $$;
-    grant usage on schema auth to authenticated, anon;
+    grant usage on schema auth to authenticated, anon, planner_migrator;
+    grant references, trigger on auth.users to planner_migrator;
+    grant select on auth.sessions to planner_migrator;
     grant execute on function auth.uid(), auth.jwt() to authenticated, anon;
-    insert into auth.users values ('${alice}'), ('${bob}');
+    insert into auth.users values ('${alice}'), ('${bob}'), ('${emptyAccount}');
   `)
+  await database.exec('set role planner_migrator')
   await database.exec(await readFile(new URL('../supabase/migrations/202612110001_planner.sql', import.meta.url), 'utf8'))
   await database.exec(await readFile(new URL('../supabase/migrations/202612110002_account_deletion.sql', import.meta.url), 'utf8'))
+  const { rows: [grants] } = await database.query(`
+    select pg_has_role(current_user, 'planner_writer', 'set') as can_assume_writer,
+      has_schema_privilege('planner_writer', 'auth', 'usage') as can_reach_auth,
+      has_schema_privilege('planner_writer', 'public', 'create') as can_create_public
+  `)
+  assert.deepEqual(grants, { can_assume_writer: false, can_reach_auth: false, can_create_public: false })
+  await database.exec('reset role')
   return database
 }
 
@@ -107,8 +121,9 @@ test('recent authentication, cascade deletion and restored records respect the d
     await db.exec('reset role')
     const snapshot = await db.dumpDataDir('gzip')
     await db.query('delete from auth.users where id = $1', [alice])
-    const ledger = (await db.query('select owner_id from planner_private.account_deletions')).rows
-    assert.deepEqual(ledger, [{ owner_id: alice }])
+    await db.query('delete from auth.users where id = $1', [emptyAccount])
+    const ledger = (await db.query('select owner_id from planner_private.account_deletions order by owner_id')).rows
+    assert.deepEqual(ledger, [{ owner_id: alice }, { owner_id: emptyAccount }])
     assert.equal((await db.query('select count(*)::int as count from public.plans where owner_id = $1', [alice])).rows[0].count, 0)
     await who(db, 'authenticated', alice)
     assert.equal(await load(db), null)
@@ -117,6 +132,8 @@ test('recent authentication, cascade deletion and restored records respect the d
 
     restored = new PGlite({ loadDataDir: snapshot })
     for (const row of ledger) await restored.query('delete from auth.users where id = $1', [row.owner_id])
+    assert.equal((await restored.query('select count(*)::int as count from auth.users where id = $1', [emptyAccount])).rows[0].count, 0)
+    assert.equal((await restored.query('select count(*)::int as count from auth.sessions where user_id = $1', [alice])).rows[0].count, 0)
     await who(restored, 'authenticated', alice)
     assert.equal(await load(restored), null)
     await who(restored, 'authenticated', bob)

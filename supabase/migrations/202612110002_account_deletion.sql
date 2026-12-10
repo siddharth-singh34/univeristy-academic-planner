@@ -10,10 +10,8 @@ alter table planner_private.account_deletions enable row level security;
 create function planner_private.record_account_deletion()
 returns trigger language plpgsql security definer set search_path = '' as $deletion$
 begin
-  if exists (select 1 from public.academic_records where owner_id = old.id) then
-    insert into planner_private.account_deletions (owner_id) values (old.id)
-      on conflict (owner_id) do update set deleted_at = excluded.deleted_at;
-  end if;
+  insert into planner_private.account_deletions (owner_id) values (old.id)
+    on conflict (owner_id) do update set deleted_at = excluded.deleted_at;
   return old;
 end
 $deletion$;

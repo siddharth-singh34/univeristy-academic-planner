@@ -3,8 +3,15 @@ begin;
 create schema planner_private;
 revoke all on schema planner_private from public;
 create role planner_writer noinherit nologin nobypassrls;
-grant usage on schema public, auth, planner_private to planner_writer;
-grant execute on function auth.uid() to planner_writer;
+grant usage on schema public, planner_private to planner_writer;
+
+-- Hosted Supabase does not allow postgres to grant access to the Auth schema.
+create function planner_private.request_owner()
+returns uuid language sql stable security definer set search_path = '' as $owner$
+  select auth.uid()
+$owner$;
+revoke all on function planner_private.request_owner() from public;
+grant execute on function planner_private.request_owner() to planner_writer;
 
 create table public.academic_records (
   owner_id uuid primary key references auth.users(id) on delete cascade,
@@ -101,14 +108,14 @@ begin
     execute format('grant select on %s to authenticated', relation);
     execute format('grant select, insert, update, delete on %s to planner_writer', relation);
     execute format('create policy owner_read on %s for select to authenticated using (owner_id = (select auth.uid()))', relation);
-    execute format('create policy owner_write on %s for all to planner_writer using (owner_id = (select auth.uid())) with check (owner_id = (select auth.uid()))', relation);
+    execute format('create policy owner_write on %s for all to planner_writer using (owner_id = (select planner_private.request_owner())) with check (owner_id = (select planner_private.request_owner()))', relation);
   end loop;
 end $permissions$;
 
 alter table planner_private.mutation_receipts enable row level security;
 grant select, insert, delete on planner_private.mutation_receipts to planner_writer;
 create policy owner_receipts on planner_private.mutation_receipts to planner_writer
-  using (owner_id = (select auth.uid())) with check (owner_id = (select auth.uid()));
+  using (owner_id = (select planner_private.request_owner())) with check (owner_id = (select planner_private.request_owner()));
 
 create function public.load_planner()
 returns jsonb language sql stable security invoker set search_path = '' as $load$
@@ -144,7 +151,7 @@ $load$;
 create function public.save_planner(expected_version integer, mutation_id uuid, payload jsonb)
 returns integer language plpgsql security definer set search_path = '' as $save$
 declare
-  owner uuid := auth.uid();
+  owner uuid := planner_private.request_owner();
   current_version integer;
   signature bytea;
   receipt planner_private.mutation_receipts%rowtype;
@@ -212,9 +219,15 @@ begin
   return current_version + 1;
 end
 $save$;
-alter function public.save_planner(integer, uuid, jsonb) owner to planner_writer;
 revoke all on function public.save_planner(integer, uuid, jsonb) from public, anon;
 revoke all on function public.load_planner() from public, anon;
 grant execute on function public.save_planner(integer, uuid, jsonb), public.load_planner() to authenticated;
+
+-- A managed migration role needs temporary membership and schema CREATE to transfer ownership.
+grant planner_writer to current_user with set true, inherit false;
+grant create on schema public to planner_writer;
+alter function public.save_planner(integer, uuid, jsonb) owner to planner_writer;
+revoke create on schema public from planner_writer;
+revoke planner_writer from current_user;
 
 commit;
